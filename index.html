@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>しおみゃんドライブ！〜国道2号線エンドレス・サバイバル〜</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #1e293b;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif;
+      color: #ffffff;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      margin: 0 auto;
+      background-color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 24px rgba(0,0,0,0.6);
+    }
+
+    /* ゲーム画面キャンバス */
+    #canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD（プレイ中の上部ゲージ） */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 10;
+      background: linear-gradient(to bottom, rgba(15,23,42,0.85), rgba(15,23,42,0));
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    .meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    .meter-bar {
+      flex: 1;
+      height: 12px;
+      background: rgba(0,0,0,0.6);
+      border: 1.5px solid #fff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #sleep-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #facc15, #ef4444);
+      transition: width 0.1s linear;
+    }
+
+    .hp-icons {
+      font-size: 16px;
+      letter-spacing: 2px;
+    }
+
+    /* 眠気ビネット（まぶた演出） */
+    #sleep-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.95) 100%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    /* 下部コントロールパネル */
+    #controls {
+      height: 145px;
+      background: #1e293b;
+      border-top: 3px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      z-index: 15;
+    }
+
+    .pedal-btn {
+      width: 78px;
+      height: 92px;
+      border-radius: 12px;
+      border: 2px solid #94a3b8;
+      color: #fff;
+      font-weight: bold;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 4px 0 #0f172a;
+    }
+
+    .pedal-btn:active, .pedal-btn.active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    #btn-brake {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+    }
+
+    #btn-accel {
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+    }
+
+    /* ステアリングホイール */
+    #wheel-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #steering-wheel {
+      width: 112px;
+      height: 112px;
+      cursor: grab;
+      touch-action: none;
+      will-change: transform;
+      transition: transform 0.04s linear;
+    }
+
+    #steering-wheel:active {
+      cursor: grabbing;
+    }
+
+    .wheel-hint {
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    /* オーバーレイ画面共通 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* タイトル画面（1798263878925.jpg 使用） */
+    #title-screen {
+      background-color: #0f172a;
+      background-image: url('1798263878925.jpg');
+      background-size: cover;
+      background-position: center;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .title-header {
+      align-self: flex-end;
+      text-align: right;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,0.7);
+      max-width: 72%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: #0284c7;
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-bottom: 4px;
+    }
+
+    .title-header h1 {
+      font-size: 22px;
+      line-height: 1.25;
+      color: #fff;
+      text-shadow: 2px 2px 0 #e11d48, -1px -1px 0 #0f172a;
+    }
+
+    .title-sub {
+      font-size: 11px;
+      color: #fef08a;
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    .title-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-paypay {
+      width: 100%;
+      max-width: 340px;
+      padding: 15px 18px;
+      border: 3px solid #fff;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff3355, #d90429);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #7f1d1d, 0 10px 20px rgba(0,0,0,0.5);
+      transition: transform 0.1s;
+    }
+
+    .btn-paypay:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #7f1d1d;
+    }
+
+    .title-note {
+      background: rgba(15, 23, 42, 0.72);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #f8fafc;
+      text-align: center;
+    }
+
+    /* リザルト画面（レシート風） */
+    #result-screen {
+      background: rgba(15, 23, 42, 0.88);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .receipt {
+      width: 100%;
+      max-width: 350px;
+      background: #fffdf7;
+      color: #1e293b;
+      padding: 18px 16px 24px;
+      border-radius: 6px 6px 0 0;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      position: relative;
+      font-family: "Courier New", monospace, sans-serif;
+    }
+
+    .receipt::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -10px;
+      height: 10px;
+      background: linear-gradient(-45deg, transparent 5px, #fffdf7 0) 0 0 / 10px 10px repeat-x,
+                  linear-gradient(45deg, transparent 5px, #fffdf7 0) 0 0 / 10px 10px repeat-x;
+    }
+
+    .receipt h2 {
+      text-align: center;
+      font-size: 18px;
+      color: #dc2626;
+      border-bottom: 2px dashed #94a3b8;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .result-reason {
+      text-align: center;
+      font-size: 13px;
+      font-weight: bold;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+
+    .receipt-list {
+      font-size: 13px;
+      line-height: 1.7;
+      border-bottom: 2px dashed #94a3b8;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .receipt-item {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .receipt-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 18px;
+      font-weight: 900;
+      color: #b91c1c;
+      margin-bottom: 8px;
+    }
+
+    .sompo-box {
+      background: #e0f2fe;
+      border: 1.5px solid #0284c7;
+      color: #0369a1;
+      padding: 8px;
+      border-radius: 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    #retry-btn {
+      margin-top: 22px;
+    }
+
+    /* 衝突フラッシュ */
+    #flash {
+      position: absolute;
+      inset: 0;
+      background: rgba(239, 68, 68, 0.55);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- ゲーム画面 -->
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="hud-row">
+          <span id="area-label">📍 櫛ヶ浜〜徳山</span>
+          <span id="dist-label">0.0 km</span>
+          <span id="hp-label" class="hp-icons">🚗🚗🚗</span>
+        </div>
+        <div class="meter-wrap">
+          <span>💤 眠気</span>
+          <div class="meter-bar">
+            <div id="sleep-fill"></div>
+          </div>
+          <span id="sleep-pct">0%</span>
+        </div>
+      </div>
+
+      <div id="sleep-vignette"></div>
+      <div id="flash"></div>
+    </div>
+
+    <!-- 下部操作パネル -->
+    <div id="controls">
+      <button id="btn-brake" class="pedal-btn" type="button">
+        <span>🛑</span>
+        <span>ブレーキ</span>
+      </button>
+
+      <div id="wheel-area">
+        <svg id="steering-wheel" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="14"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#334155" stroke-width="10"/>
+          <!-- トップマーカー（ラフェスタの水色） -->
+          <rect x="54" y="4" width="12" height="14" rx="4" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/>
+          <!-- 赤いグリップ -->
+          <path d="M 14 45 A 48 48 0 0 0 14 75" fill="none" stroke="#f43f5e" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 106 45 A 48 48 0 0 1 106 75" fill="none" stroke="#f43f5e" stroke-width="5" stroke-linecap="round"/>
+          <!-- スポーク -->
+          <rect x="14" y="54" width="92" height="12" rx="4" fill="#475569"/>
+          <rect x="54" y="60" width="12" height="46" rx="4" fill="#475569"/>
+          <!-- センターパッド -->
+          <circle cx="60" cy="60" r="20" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <!-- 日産風エンブレム -->
+          <circle cx="60" cy="60" r="10" fill="none" stroke="#e2e8f0" stroke-width="2"/>
+          <line x1="48" y1="60" x2="72" y2="60" stroke="#e2e8f0" stroke-width="3"/>
+        </svg>
+        <div class="wheel-hint">左右に回す / ←→キー</div>
+      </div>
+
+      <button id="btn-accel" class="pedal-btn" type="button">
+        <span>⬆️</span>
+        <span>かそく</span>
+      </button>
+    </div>
+
+    <!-- タイトル画面 -->
+    <div id="title-screen" class="overlay">
+      <div class="title-header">
+        <span class="title-badge">周南市 国道2号線</span>
+        <h1>しおみゃん<br>ドライブ！</h1>
+        <div class="title-sub">〜エンドレス・サバイバル〜</div>
+      </div>
+
+      <div class="title-footer">
+        <button id="start-btn" class="btn-paypay" type="button">
+          ▶ PayPayの1日自動車保険に入る
+        </button>
+        <div class="title-note">
+          ☕ コーヒーで眠気回復 ／ 障害物を避けて走ろう！
+        </div>
+      </div>
+    </div>
+
+    <!-- リザルト画面 -->
+    <div id="result-screen" class="overlay hidden">
+      <div class="receipt">
+        <h2>損害賠償ご請求書</h2>
+        <div id="result-reason" class="result-reason">3回衝突して走行不能になりました</div>
+        <div id="receipt-list" class="receipt-list"></div>
+        <div class="receipt-total">
+          <span>合計賠償額</span>
+          <span id="total-cost">¥0</span>
+        </div>
+        <div class="sompo-box">
+          ✅ 損害保険ジャパンよりお支払いしました
+        </div>
+      </div>
+      <button id="retry-btn" class="btn-paypay" type="button">
+        もう一度PayPayの1日自動車保険に入る
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const hud = document.getElementById('hud');
+    const titleScreen = document.getElementById('title-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const sleepFill = document.getElementById('sleep-fill');
+    const sleepPct = document.getElementById('sleep-pct');
+    const sleepVignette = document.getElementById('sleep-vignette');
+    const hpLabel = document.getElementById('hp-label');
+    const distLabel = document.getElementById('dist-label');
+    const areaLabel = document.getElementById('area-label');
+    const flashEl = document.getElementById('flash');
+    const steeringWheel = document.getElementById('steering-wheel');
+
+    // 金額設定（コーヒー以外は高額）
+    const PRICES = {
+      coffee: { name: '☕ 眠気覚ましコーヒー', price: 150 },
+      cone: { name: '🔺 カラーコーン', price: 80000 },
+      reflector: { name: '🔶 反射板', price: 180000 },
+      bollard: { name: '🚧 ボラード', price: 550000 },
+      kei: { name: '🚙 軽自動車', price: 3500000 },
+      truck: { name: '🚚 トラック(周南急便)', price: 12000000 }
+    };
+
+    const AREAS = [
+      '📍 櫛ヶ浜',
+      '📍 徳山駅前',
+      '📍 周南コンビナート前',
+      '📍 新南陽',
+      '📍 夜市',
+      '📍 戸田',
+      '📍 湯野温泉入口'
+    ];
+
+    // ゲーム状態
+    let state = 'title'; // title, playing, result
+    let width = 0, height = 0;
+    let speed = 5.5;
+    let distance = 0;
+    let sleep = 0; // 0〜100
+    let hits = 0;
+    let invulnTimer = 0;
+    let roadOffset = 0;
+    let playerX = 0.5; // 0〜1（道路幅内）
+    let wheelAngle = 0; // -60〜60度
+    let entities = [];
+    let particles = [];
+    let stats = {};
+    let keys = { left: false, right: false, accel: false, brake: false };
+    let animId = null;
+
+    function resetStats() {
+      stats = { coffee: 0, cone: 0, reflector: 0, bollard: 0, kei: 0, truck: 0 };
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = canvas.width = Math.max(300, Math.floor(rect.width));
+      height = canvas.height = Math.max(300, Math.floor(rect.height));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ハンドル操作（タッチ＆マウス）
+    let isDraggingWheel = false;
+    let dragStartX = 0;
+    let startWheelAngle = 0;
+
+    function setWheelAngle(deg) {
+      wheelAngle = Math.max(-65, Math.min(65, deg));
+      steeringWheel.style.transform = `rotate(${wheelAngle}deg)`;
+    }
+
+    steeringWheel.addEventListener('pointerdown', (e) => {
+      isDraggingWheel = true;
+      dragStartX = e.clientX;
+      startWheelAngle = wheelAngle;
+      steeringWheel.setPointerCapture(e.pointerId);
+    });
+
+    steeringWheel.addEventListener('pointermove', (e) => {
+      if (!isDraggingWheel) return;
+      const dx = e.clientX - dragStartX;
+      setWheelAngle(startWheelAngle + dx * 0.9);
+    });
+
+    function releaseWheel() {
+      isDraggingWheel = false;
+    }
+    steeringWheel.addEventListener('pointerup', releaseWheel);
+    steeringWheel.addEventListener('pointercancel', releaseWheel);
+
+    // ペダルボタン
+    const btnAccel = document.getElementById('btn-accel');
+    const btnBrake = document.getElementById('btn-brake');
+
+    btnAccel.addEventListener('pointerdown', () => { keys.accel = true; btnAccel.classList.add('active'); });
+    btnAccel.addEventListener('pointerup', () => { keys.accel = false; btnAccel.classList.remove('active'); });
+    btnAccel.addEventListener('pointerleave', () => { keys.accel = false; btnAccel.classList.remove('active'); });
+
+    btnBrake.addEventListener('pointerdown', () => { keys.brake = true; btnBrake.classList.add('active'); });
+    btnBrake.addEventListener('pointerup', () => { keys.brake = false; btnBrake.classList.remove('active'); });
+    btnBrake.addEventListener('pointerleave', () => { keys.brake = false; btnBrake.classList.remove('active'); });
+
+    // キーボード操作
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.accel = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === ' ') keys.brake = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.accel = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === ' ') keys.brake = false;
+    });
+
+    // ゲーム開始
+    function startGame() {
+      resize();
+      state = 'playing';
+      speed = 5.5;
+      distance = 0;
+      sleep = 0;
+      hits = 0;
+      invulnTimer = 0;
+      playerX = 0.5;
+      setWheelAngle(0);
+      entities = [];
+      particles = [];
+      resetStats();
+      titleScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      hud.classList.remove('hidden');
+      updateHUD();
+      if (animId) cancelAnimationFrame(animId);
+      loop();
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('retry-btn').addEventListener('click', startGame);
+
+    function endGame(reason) {
+      state = 'result';
+      hud.classList.add('hidden');
+      sleepVignette.style.opacity = 0;
+      document.getElementById('result-reason').textContent = reason;
+
+      const listEl = document.getElementById('receipt-list');
+      listEl.innerHTML = '';
+      let total = 0;
+
+      for (const key of Object.keys(PRICES)) {
+        const count = stats[key];
+        const item = PRICES[key];
+        const sub = count * item.price;
+        total += sub;
+        const row = document.createElement('div');
+        row.className = 'receipt-item';
+        row.innerHTML = `<span>${item.name} × ${count}</span><span>¥${sub.toLocaleString()}</span>`;
+        listEl.appendChild(row);
+      }
+
+      document.getElementById('total-cost').textContent = `¥${total.toLocaleString()}`;
+      resultScreen.classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      sleepFill.style.width = `${Math.min(100, sleep)}%`;
+      sleepPct.textContent = `${Math.floor(sleep)}%`;
+      const remain = Math.max(0, 3 - hits);
+      hpLabel.textContent = '🚗'.repeat(remain) + '💥'.repeat(hits);
+      distLabel.textContent = `${distance.toFixed(1)} km`;
+      const areaIdx = Math.min(AREAS.length - 1, Math.floor(distance / 2.5));
+      areaLabel.textContent = AREAS[areaIdx];
+
+      if (sleep > 65) {
+        sleepVignette.style.opacity = Math.min(0.95, (sleep - 65) / 35);
+      } else {
+        sleepVignette.style.opacity = 0;
+      }
+    }
+
+    function spawnEntity() {
+      const lanes = [0.22, 0.5, 0.78];
+      const laneX = lanes[Math.floor(Math.random() * lanes.length)];
+      const r = Math.random();
+      let type = 'cone';
+      let relSpeed = 0;
+
+      if (r < 0.24) {
+        type = 'coffee';
+      } else if (r < 0.44) {
+        type = 'cone';
+      } else if (r < 0.60) {
+        type = 'reflector';
+      } else if (r < 0.74) {
+        type = 'bollard';
+      } else if (r < 0.89) {
+        type = 'kei';
+        relSpeed = -2.0; // 前方を走る
+      } else {
+        type = 'truck';
+        relSpeed = -2.8; // 前方をゆっくり走る
+      }
+
+      entities.push({
+        type,
+        x: laneX,
+        y: -80,
+        relSpeed,
+        color: type === 'kei' ? ['#f472b6', '#facc15', '#a3e635', '#e2e8f0'][Math.floor(Math.random() * 4)] : '#fff'
+      });
+    }
+
+    // 描画ヘルパー：道路と背景
+    function drawRoad() {
+      const roadLeft = width * 0.1;
+      const roadWidth = width * 0.8;
+
+      // 路肩（周南の草地・夜景）
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, width, height);
+
+      // ガードレール風サイド
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(roadLeft - 10, 0, 10, height);
+      ctx.fillRect(roadLeft + roadWidth, 0, 10, height);
+
+      // アスファルト
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(roadLeft, 0, roadWidth, height);
+
+      // 外側白線
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(roadLeft + 4, 0, 4, height);
+      ctx.fillRect(roadLeft + roadWidth - 8, 0, 4, height);
+
+      // 車線点線
+      ctx.fillStyle = '#e2e8f0';
+      const dashH = 38;
+      const gap = 36;
+      const step = dashH + gap;
+      const offset = roadOffset % step;
+
+      for (let i = 1; i <= 2; i++) {
+        const lx = roadLeft + (roadWidth / 3) * i - 3;
+        for (let y = -step + offset; y < height + step; y += step) {
+          ctx.fillRect(lx, y, 6, dashH);
+        }
+      }
+    }
+
+    // 初代日産ラフェスタ（水色）＋リアガラス越しのしおみゃん
+    function drawPlayer(px, py) {
+      ctx.save();
+      ctx.translate(px, py);
+      // ハンドル連動のわずかな傾き
+      ctx.rotate((wheelAngle / 65) * 0.08);
+
+      // 無敵点滅
+      if (invulnTimer > 0 && Math.floor(invulnTimer / 5) % 2 === 0) {
+        ctx.globalAlpha = 0.5;
+      }
+
+      // 影
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.roundRect(-30, -40, 60, 88, 12);
+      ctx.fill();
+
+      // 車体（初代ラフェスタの角ばった水色リアビュー）
+      ctx.fillStyle = '#7dd3fc';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-27, -44, 54, 82, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // リアガラス（大きく見やすい）
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-22, -32, 44, 30, 5);
+      ctx.fill();
+
+      // しおみゃんの後ろ姿（リアガラス越し）
+      // 白フリルブラウス肩
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, -5, 11, Math.PI, 0);
+      ctx.fill();
+      // 頭（黒髪）
+      ctx.fillStyle = '#1e1b18';
+      ctx.beginPath();
+      ctx.arc(0, -16, 8, 0, Math.PI * 2);
+      ctx.fill();
+      // ツインテール左右
+      ctx.beginPath();
+      ctx.ellipse(-9, -11, 3.5, 8, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(9, -11, 3.5, 8, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      // 赤いリボン左右
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-10, -21, 5, 4);
+      ctx.fillRect(5, -21, 5, 4);
+
+      // テールランプ（縦長・衝突で片方破損）
+      ctx.fillStyle = hits >= 2 ? '#475569' : '#ef4444';
+      ctx.fillRect(-26, -24, 5, 22);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(21, -24, 5, 22);
+
+      // ナンバープレート
+      ctx.fillStyle = '#fefce8';
+      ctx.fillRect(-9, 14, 18, 9);
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(-7, 16, 14, 2);
+
+      // バンパーの傷・歪み
+      if (hits >= 1) {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-18, 28);
+        ctx.lineTo(-4, 34);
+        ctx.lineTo(10, 26);
+        ctx.stroke();
+      }
+      if (hits >= 2) {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.beginPath();
+        ctx.arc(-10, -42, 6 + Math.random() * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // 障害物・コーヒー描画
+    function drawEntity(ent) {
+      const roadLeft = width * 0.1;
+      const roadWidth = width * 0.8;
+      const x = roadLeft + roadWidth * ent.x;
+      const y = ent.y;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (ent.type === 'coffee') {
+        // 視認性アップ：金色オーラリング＋湯気＋バッジ
+        const pulse = 1 + Math.sin(Date.now() * 0.008) * 0.15;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 湯気
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-5, -18);
+        ctx.lineTo(-3, -27);
+        ctx.moveTo(4, -18);
+        ctx.lineTo(6, -27);
+        ctx.stroke();
+
+        // カップ本体
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(-11, -12);
+        ctx.lineTo(11, -12);
+        ctx.lineTo(8, 13);
+        ctx.lineTo(-8, 13);
+        ctx.closePath();
+        ctx.fill();
+
+        // スリーブ
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(-10, -4, 20, 10);
+
+        // フタ
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-13, -15, 26, 4);
+
+        // 眠気回復バッジ
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.roundRect(-24, -38, 48, 14, 7);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('眠気回復!', 0, -28);
+
+      } else if (ent.type === 'cone') {
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(-14, 14);
+        ctx.lineTo(14, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-7, -2, 14, 6);
+        ctx.fillStyle = '#9a3412';
+        ctx.fillRect(-16, 12, 32, 5);
+
+      } else if (ent.type === 'reflector') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-4, -16, 8, 32);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -8, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+      } else if (ent.type === 'bollard') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-9, -20, 18, 38, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-9, -10, 18, 7);
+        ctx.fillRect(-9, 4, 18, 7);
+
+      } else if (ent.type === 'kei') {
+        ctx.fillStyle = ent.color;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-22, -32, 44, 64, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-18, -22, 36, 18);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-20, 16, 10, 8);
+        ctx.fillRect(10, 16, 10, 8);
+
+      } else if (ent.type === 'truck') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-28, -52, 56, 104);
+        ctx.strokeRect(-28, -52, 56, 104);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-28, -14, 56, 18);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('周南急便', 0, -1);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-25, 42, 14, 6);
+        ctx.fillRect(11, 42, 14, 6);
+      }
+
+      ctx.restore();
+    }
+
+    let spawnTimer = 0;
+
+    function loop() {
+      if (state !== 'playing') return;
+
+      // 速度調整
+      if (keys.accel) speed = Math.min(11, speed + 0.12);
+      else if (keys.brake) speed = Math.max(2.5, speed - 0.18);
+      else speed += (5.8 - speed) * 0.03;
+
+      // キーボード時のハンドル連動
+      if (keys.left) setWheelAngle(wheelAngle - 5);
+      else if (keys.right) setWheelAngle(wheelAngle + 5);
+      else if (!isDraggingWheel) setWheelAngle(wheelAngle * 0.85);
+
+      // プレイヤー横移動
+      playerX += (wheelAngle / 65) * 0.022;
+      playerX = Math.max(0.11, Math.min(0.89, playerX));
+
+      // 距離と眠気
+      roadOffset += speed * 2.2;
+      distance += speed * 0.0022;
+      sleep += 0.055 + (speed * 0.003);
+
+      if (invulnTimer > 0) invulnTimer--;
+
+      // 眠気100%でアウト
+      if (sleep >= 100) {
+        sleep = 100;
+        updateHUD();
+        endGame('💤 しおみゃんが眠ってしまい操作不能になりました！');
+        return;
+      }
+
+      // スポーン
+      spawnTimer -= speed;
+      if (spawnTimer <= 0) {
+        spawnEntity();
+        spawnTimer = 260 + Math.random() * 140;
+      }
+
+      // 描画
+      drawRoad();
+
+      const roadLeft = width * 0.1;
+      const roadWidth = width * 0.8;
+      const px = roadLeft + roadWidth * playerX;
+      const py = height - 86;
+
+      // エンティティ更新・当たり判定
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        ent.y += (speed + ent.relSpeed) * 1.9;
+        drawEntity(ent);
+
+        const ex = roadLeft + roadWidth * ent.x;
+        const dx = Math.abs(ex - px);
+        const dy = Math.abs(ent.y - py);
+        const hitX = ent.type === 'truck' ? 42 : 34;
+        const hitY = ent.type === 'truck' ? 68 : 42;
+
+        if (dx < hitX && dy < hitY) {
+          if (ent.type === 'coffee') {
+            stats.coffee++;
+            sleep = Math.max(0, sleep - 32);
+            entities.splice(i, 1);
+          } else if (invulnTimer <= 0) {
+            stats[ent.type]++;
+            hits++;
+            invulnTimer = 70;
+            flashEl.style.opacity = 1;
+            setTimeout(() => { flashEl.style.opacity = 0; }, 120);
+            entities.splice(i, 1);
+
+            if (hits >= 3) {
+              updateHUD();
+              endGame('💥 3回衝突してラフェスタが走行不能になりました！');
+              return;
+            }
+          }
+        } else if (ent.y > height + 100) {
+          entities.splice(i, 1);
+        }
+      }
+
+      drawPlayer(px, py);
+      updateHUD();
+      animId = requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
