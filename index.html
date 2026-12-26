@@ -563,6 +563,142 @@
       width: 88%;
     }
 
+    /* =====================================================
+       RPG風ゴール画面（広島本通り・フォレスト到着）
+       ===================================================== */
+    #goal-screen {
+      background: #000000;
+      z-index: 40;
+      justify-content: center;
+      align-items: center;
+      padding: 16px 14px;
+      gap: 14px;
+    }
+
+    .rpg-stage-header {
+      width: 100%;
+      text-align: center;
+      font-family: "Courier New", "MS Gothic", monospace;
+      color: #fef08a;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .rpg-photo-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #000;
+      border: 4px solid #ffffff;
+      box-shadow:
+        inset 0 0 0 3px #000000,
+        0 0 0 3px #000000,
+        0 0 24px rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    /* レトロRPG風フィルター（高コントラスト＋ドット＆スキャンライン） */
+    .rpg-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      image-rendering: pixelated;
+      filter: contrast(1.18) saturate(1.25) brightness(0.95);
+    }
+
+    .rpg-photo-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.24) 3px,
+        rgba(0, 0, 0, 0.24) 4px
+      );
+    }
+
+    .rpg-window {
+      width: 100%;
+      min-height: 132px;
+      background: linear-gradient(180deg, #0b193d 0%, #050b1f 100%);
+      border: 4px solid #ffffff;
+      border-radius: 8px;
+      box-shadow:
+        inset 0 0 0 2px #3b82f6,
+        0 8px 20px rgba(0, 0, 0, 0.8);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .rpg-speaker {
+      position: absolute;
+      top: -13px;
+      left: 14px;
+      background: #0b193d;
+      border: 2px solid #ffffff;
+      border-radius: 4px;
+      padding: 1px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fef08a;
+      letter-spacing: 1px;
+    }
+
+    #rpg-dialogue-text {
+      font-family: "MS Gothic", "Hiragino Kaku Gothic ProN", monospace;
+      font-size: 19px;
+      line-height: 1.55;
+      font-weight: bold;
+      color: #ffffff;
+      text-shadow: 2px 2px 0 #000;
+      margin-top: 6px;
+      min-height: 58px;
+    }
+
+    .rpg-next-arrow {
+      align-self: flex-end;
+      font-size: 14px;
+      color: #fef08a;
+      font-weight: bold;
+      animation: rpgBlink 0.7s infinite alternate;
+    }
+
+    @keyframes rpgBlink {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0.25; transform: translateY(3px); }
+    }
+
+    #rpg-live-btn {
+      width: 100%;
+      padding: 14px 16px;
+      background: #0b193d;
+      border: 4px solid #ffffff;
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 2px #fef08a, 0 6px 0 #020617;
+      color: #fef08a;
+      font-family: "MS Gothic", "Hiragino Kaku Gothic ProN", monospace;
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.08s;
+    }
+
+    #rpg-live-btn:active {
+      transform: translateY(3px);
+    }
+
     #flash {
       position: absolute;
       inset: 0;
@@ -663,6 +799,22 @@
           🔊 音が出ます ／ ☕ コーヒーで眠気回復 ／ 3車線ボタンで回避！
         </div>
       </div>
+    </div>
+
+    <!-- RPG風ゴール画面（広島本通り・フォレスト到着） -->
+    <div id="goal-screen" class="overlay hidden">
+      <div class="rpg-stage-header">★ STAGE CLEAR : HIROSHIMA FOREST ★</div>
+      <div class="rpg-photo-frame">
+        <img src="markup_1000003517.jpg" alt="フォレスト到着">
+      </div>
+      <div id="rpg-dialogue-box" class="rpg-window">
+        <div class="rpg-speaker">フォレスト</div>
+        <div id="rpg-dialogue-text"></div>
+        <div id="rpg-next-arrow" class="rpg-next-arrow hidden">▼ タップでつぎへ</div>
+      </div>
+      <button id="rpg-live-btn" class="hidden" type="button">
+        ▶ 12公演に出る
+      </button>
     </div>
 
     <!-- リザルト画面（残り距離スコア＋損害賠償請求書） -->
@@ -774,7 +926,6 @@
       playTone(isBig ? 140 : 180, 'sawtooth', isBig ? 0.45 : 0.2, isBig ? 0.18 : 0.12, 42);
     }
 
-    // 大爆発用の重厚な効果音
     function sfxExplosion() {
       playNoise(1.2, 0.38, 420);
       playTone(120, 'sawtooth', 0.9, 0.22, 28);
@@ -789,6 +940,26 @@
     function sfxWasted() {
       playTone(98, 'sawtooth', 1.6, 0.16, 48);
       playTone(65.4, 'triangle', 1.8, 0.22, 38);
+    }
+
+    // RPG風ファンファーレ＆メッセージ送り音
+    function sfxGoalFanfare() {
+      if (isMuted || !audioCtx) return;
+      const fanfare = [
+        { f: 523.25, t: 0,    d: 0.13 },
+        { f: 659.25, t: 130,  d: 0.13 },
+        { f: 783.99, t: 260,  d: 0.13 },
+        { f: 1046.5, t: 390,  d: 0.45 },
+        { f: 783.99, t: 620,  d: 0.15 },
+        { f: 1046.5, t: 780,  d: 0.70 }
+      ];
+      fanfare.forEach(n => {
+        setTimeout(() => playTone(n.f, 'square', n.d, 0.06), n.t);
+      });
+    }
+
+    function sfxRpgBeep() {
+      playTone(660, 'square', 0.03, 0.025);
     }
 
     const BGM_MELODY = [
@@ -866,6 +1037,7 @@
     const ctx = canvas.getContext('2d');
     const hud = document.getElementById('hud');
     const titleScreen = document.getElementById('title-screen');
+    const goalScreen = document.getElementById('goal-screen');
     const resultScreen = document.getElementById('result-screen');
     const wastedScreen = document.getElementById('wasted-screen');
     const sleepFill = document.getElementById('sleep-fill');
@@ -878,6 +1050,94 @@
     const routeFill = document.getElementById('route-fill');
     const routeCar = document.getElementById('route-car');
     const flashEl = document.getElementById('flash');
+
+    const rpgDialogueBox = document.getElementById('rpg-dialogue-box');
+    const rpgDialogueText = document.getElementById('rpg-dialogue-text');
+    const rpgNextArrow = document.getElementById('rpg-next-arrow');
+    const rpgLiveBtn = document.getElementById('rpg-live-btn');
+
+    const RPG_LINES = [
+      'よくフォレストまで来てくれたね！',
+      'よし！今日は平日12公演だ！！！'
+    ];
+    let rpgLineIndex = 0;
+    let rpgCharIndex = 0;
+    let rpgTypeTimer = null;
+
+    function showGoalScreen() {
+      state = 'goal';
+      stopBGM();
+      sfxGoalFanfare();
+      hud.classList.add('hidden');
+      sleepVignette.style.opacity = 0;
+      goalScreen.classList.remove('hidden');
+      rpgLiveBtn.classList.add('hidden');
+      rpgNextArrow.classList.add('hidden');
+      rpgLineIndex = 0;
+      startRpgTyping(RPG_LINES[0]);
+    }
+
+    function startRpgTyping(line) {
+      if (rpgTypeTimer) clearInterval(rpgTypeTimer);
+      rpgDialogueText.textContent = '';
+      rpgNextArrow.classList.add('hidden');
+      rpgCharIndex = 0;
+
+      rpgTypeTimer = setInterval(() => {
+        if (rpgCharIndex < line.length) {
+          rpgDialogueText.textContent += line[rpgCharIndex];
+          if (rpgCharIndex % 2 === 0) sfxRpgBeep();
+          rpgCharIndex++;
+        } else {
+          clearInterval(rpgTypeTimer);
+          rpgTypeTimer = null;
+          if (rpgLineIndex < RPG_LINES.length - 1) {
+            rpgNextArrow.classList.remove('hidden');
+          } else {
+            rpgLiveBtn.classList.remove('hidden');
+          }
+        }
+      }, 65);
+    }
+
+    rpgDialogueBox.addEventListener('click', () => {
+      if (state !== 'goal') return;
+      const currentLine = RPG_LINES[rpgLineIndex];
+
+      // タイピング中なら全文即時表示
+      if (rpgTypeTimer) {
+        clearInterval(rpgTypeTimer);
+        rpgTypeTimer = null;
+        rpgDialogueText.textContent = currentLine;
+        if (rpgLineIndex < RPG_LINES.length - 1) {
+          rpgNextArrow.classList.remove('hidden');
+        } else {
+          rpgLiveBtn.classList.remove('hidden');
+        }
+        return;
+      }
+
+      // 次のセリフへ進む
+      if (rpgLineIndex < RPG_LINES.length - 1) {
+        rpgLineIndex++;
+        startRpgTyping(RPG_LINES[rpgLineIndex]);
+      }
+    });
+
+    // 「12公演に出る」ボタンでホーム（タイトル画面）に戻る
+    rpgLiveBtn.addEventListener('click', () => {
+      if (rpgTypeTimer) {
+        clearInterval(rpgTypeTimer);
+        rpgTypeTimer = null;
+      }
+      goalScreen.classList.add('hidden');
+      hud.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      wastedScreen.classList.add('hidden');
+      canvas.classList.remove('wasted-filter');
+      titleScreen.classList.remove('hidden');
+      state = 'title';
+    });
 
     const laneBtns = [
       document.getElementById('btn-lane-0'),
@@ -910,7 +1170,7 @@
       apCtx.fillRect(gx, gy, 2, 2);
     }
 
-    let state = 'title'; // title | playing | exploding | sleep_crash | wasted | result
+    let state = 'title'; // title | playing | goal | exploding | sleep_crash | wasted | result
     let width = 0, height = 0;
     let speed = 3.0;
     let distance = 0;
@@ -993,6 +1253,7 @@
 
       canvas.classList.remove('wasted-filter');
       titleScreen.classList.add('hidden');
+      goalScreen.classList.add('hidden');
       resultScreen.classList.add('hidden');
       wastedScreen.classList.add('hidden');
       hud.classList.remove('hidden');
@@ -1076,7 +1337,6 @@
       }
     }
 
-    // 大爆発パーティクル＋衝撃波リング
     function triggerBigExplosion(x, y) {
       shockwaves.push({ x, y, radius: 12, maxRadius: 150, alpha: 1 });
       shockwaves.push({ x, y, radius: 6, maxRadius: 95, alpha: 0.9 });
@@ -1271,7 +1531,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // 爆発時は黒焦げボディに
       const bodyGrad = ctx.createLinearGradient(-31, 0, 31, 0);
       if (isExploded) {
         bodyGrad.addColorStop(0, '#0f172a');
@@ -1706,7 +1965,6 @@
     }
 
     function updateAndDrawParticles() {
-      // 衝撃波リング
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
         sw.radius += 5.5;
@@ -1722,7 +1980,6 @@
         ctx.stroke();
       }
 
-      // パーティクル
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
@@ -1762,7 +2019,7 @@
     let spawnTimer = 0;
 
     function loop() {
-      if (state === 'title' || state === 'result') return;
+      if (state === 'title' || state === 'result' || state === 'goal') return;
 
       const roadLeft = width * 0.1;
       const roadWidth = width * 0.8;
@@ -1780,6 +2037,14 @@
         sleep += 0.088 + (speed * 0.0042);
 
         if (invulnTimer > 0) invulnTimer--;
+
+        // 100.0km到達でRPG風ゴール画面へ！
+        if (distance >= GOAL_DISTANCE) {
+          distance = GOAL_DISTANCE;
+          updateHUD();
+          showGoalScreen();
+          return;
+        }
 
         if (sleep >= 100) {
           sleep = 100;
@@ -1799,12 +2064,10 @@
           spawnTimer = baseGap + Math.random() * 160;
         }
       } else if (state === 'exploding') {
-        // 3回目衝突時の大爆発演出
         explodeTimer++;
         const pxNow = roadLeft + roadWidth * playerX;
         const pyNow = height - 86;
 
-        // 爆発中は継続して炎と黒煙を出す
         if (explodeTimer < 55 && Math.random() < 0.7) {
           particles.push({
             x: pxNow + (Math.random() - 0.5) * 32,
@@ -1820,7 +2083,6 @@
           spawnSmokeParticle(pxNow + (Math.random() - 0.5) * 20, pyNow - 30, true);
         }
 
-        // 約1.5秒後にリザルト画面を表示
         if (explodeTimer > 95) {
           endGame('💥 3回衝突してラフェスタが大爆発しました！');
           return;
@@ -1906,7 +2168,6 @@
               entities.splice(i, 1);
 
               if (hits >= 3) {
-                // 3回目は大爆発ステートへ移行
                 state = 'exploding';
                 explodeTimer = 0;
                 stopBGM();
