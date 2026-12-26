@@ -4,6 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>しおみゃんドライブ！〜国道2号線エンドレス・サバイバル〜</title>
+
+  <!-- ブラウザのタブ＆スマホのホーム画面用アイコン設定 -->
+  <link rel="icon" href="1798263878925.jpg" type="image/jpeg">
+  <link rel="apple-touch-icon" href="1798263878925.jpg">
+  <meta name="apple-mobile-web-app-title" content="しおみゃんドライブ">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+
+  <!-- LINEやX(Twitter)でURLを貼ったときのプレビュー設定 -->
+  <meta property="og:title" content="しおみゃんドライブ！〜国道2号線エンドレス・サバイバル〜">
+  <meta property="og:description" content="コーヒーで眠気を覚ましながら、水色のラフェスタで周南の国道2号線を走り抜けろ！">
+  <meta property="og:image" content="https://ishidakazuki28-del.github.io/Shiomyan_drive-/1798263878925.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
   <style>
     * {
       box-sizing: border-box;
@@ -36,7 +52,6 @@
       box-shadow: 0 0 24px rgba(0,0,0,0.6);
     }
 
-    /* ゲーム画面キャンバス */
     #canvas-wrap {
       position: relative;
       flex: 1;
@@ -50,7 +65,6 @@
       height: 100%;
     }
 
-    /* HUD（プレイ中の上部ゲージ） */
     #hud {
       position: absolute;
       top: 0;
@@ -104,7 +118,6 @@
       letter-spacing: 2px;
     }
 
-    /* 眠気ビネット（まぶた演出） */
     #sleep-vignette {
       position: absolute;
       inset: 0;
@@ -115,7 +128,6 @@
       transition: opacity 0.2s;
     }
 
-    /* 下部コントロールパネル */
     #controls {
       height: 145px;
       background: #1e293b;
@@ -158,7 +170,6 @@
       background: linear-gradient(180deg, #3b82f6, #1d4ed8);
     }
 
-    /* ステアリングホイール */
     #wheel-area {
       display: flex;
       flex-direction: column;
@@ -185,7 +196,6 @@
       margin-top: 2px;
     }
 
-    /* オーバーレイ画面共通 */
     .overlay {
       position: absolute;
       inset: 0;
@@ -198,7 +208,6 @@
       display: none !important;
     }
 
-    /* タイトル画面（16:9で画像を切らずに表示） */
     #title-screen {
       background: linear-gradient(180deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
       justify-content: center;
@@ -237,7 +246,6 @@
       margin-top: 4px;
     }
 
-    /* 16:9のヒーロー画像枠 */
     .title-hero {
       width: 100%;
       aspect-ratio: 16 / 9;
@@ -293,7 +301,6 @@
       text-align: center;
     }
 
-    /* リザルト画面（レシート風） */
     #result-screen {
       background: rgba(15, 23, 42, 0.88);
       justify-content: center;
@@ -380,7 +387,6 @@
       margin-top: 22px;
     }
 
-    /* 衝突フラッシュ */
     #flash {
       position: absolute;
       inset: 0;
@@ -393,7 +399,6 @@
 </head>
 <body>
   <div id="game-container">
-    <!-- ゲーム画面 -->
     <div id="canvas-wrap">
       <canvas id="gameCanvas"></canvas>
 
@@ -416,7 +421,6 @@
       <div id="flash"></div>
     </div>
 
-    <!-- 下部操作パネル -->
     <div id="controls">
       <button id="btn-brake" class="pedal-btn" type="button">
         <span>🛑</span>
@@ -445,7 +449,6 @@
       </button>
     </div>
 
-    <!-- タイトル画面 -->
     <div id="title-screen" class="overlay">
       <div class="title-header">
         <span class="title-badge">周南市 国道2号線</span>
@@ -467,7 +470,6 @@
       </div>
     </div>
 
-    <!-- リザルト画面 -->
     <div id="result-screen" class="overlay hidden">
       <div class="receipt">
         <h2>損害賠償ご請求書</h2>
