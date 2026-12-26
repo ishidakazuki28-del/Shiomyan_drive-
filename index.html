@@ -92,6 +92,7 @@
       font-size: 13px;
       font-weight: bold;
       text-shadow: 0 2px 4px #000;
+      gap: 6px;
     }
 
     .speed-badge {
@@ -102,6 +103,17 @@
       border-radius: 99px;
       font-size: 11px;
       font-family: "Courier New", monospace;
+    }
+
+    #mute-btn {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid #94a3b8;
+      color: #fff;
+      border-radius: 99px;
+      padding: 2px 8px;
+      font-size: 12px;
+      cursor: pointer;
     }
 
     .meter-wrap {
@@ -463,6 +475,7 @@
           <span id="speed-label" class="speed-badge">32 km/h</span>
           <span id="dist-label">0.0 km</span>
           <span id="hp-label" class="hp-icons">🚗🚗🚗</span>
+          <button id="mute-btn" type="button">🔊</button>
         </div>
         <div class="meter-wrap">
           <span>💤 眠気</span>
@@ -520,7 +533,7 @@
           ▶ PayPayの1日自動車保険に入る
         </button>
         <div class="title-note">
-          ☕ コーヒーで眠気回復 ／ 3車線ボタンで障害物を避けよう！
+          🔊 音が出ます ／ ☕ コーヒーで眠気回復 ／ 3車線ボタンで回避！
         </div>
       </div>
     </div>
@@ -546,6 +559,156 @@
   </div>
 
   <script>
+    // =====================================================
+    // Web Audio API サウンドエンジン（BGM＋効果音）
+    // =====================================================
+    let audioCtx = null;
+    let isMuted = false;
+    let bgmInterval = null;
+    let bgmStep = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type, duration, vol = 0.1, slideFreq = null) {
+      if (isMuted || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideFreq) {
+        osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+      }
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playNoise(duration, vol = 0.2, filterFreq = 800) {
+      if (isMuted || !audioCtx) return;
+      const bufferSize = audioCtx.sampleRate * duration;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = filterFreq;
+
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    // 効果音：車線変更
+    function sfxLaneChange() {
+      playTone(320, 'sine', 0.08, 0.06, 480);
+    }
+
+    // 効果音：コーヒー取得（キラキラ音）
+    function sfxCoffee() {
+      if (isMuted || !audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, idx) => {
+        setTimeout(() => playTone(f, 'triangle', 0.14, 0.09), idx * 45);
+      });
+    }
+
+    // 効果音：障害物衝突
+    function sfxCrash(isBig = false) {
+      playNoise(isBig ? 0.55 : 0.28, isBig ? 0.28 : 0.18, isBig ? 600 : 1000);
+      playTone(isBig ? 140 : 180, 'sawtooth', isBig ? 0.45 : 0.2, isBig ? 0.18 : 0.12, 42);
+    }
+
+    // 効果音：タイヤのスキール音（左に突っ込むとき）
+    function sfxSkid() {
+      playTone(1200, 'sawtooth', 0.65, 0.04, 880);
+      playNoise(0.55, 0.07, 2600);
+    }
+
+    // 効果音：グラセフ風「WASTED / ISHIDA IS DEAD」低音ドン！
+    function sfxWasted() {
+      playTone(98, 'sawtooth', 1.6, 0.16, 48);
+      playTone(65.4, 'triangle', 1.8, 0.22, 38);
+    }
+
+    // キラキラアイドル風・簡易チップチューンBGM
+    const BGM_MELODY = [
+      523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 0,
+      587.33, 698.46, 880.00, 1174.66, 880.00, 698.46, 659.25, 0,
+      783.99, 783.99, 880.00, 1046.50, 987.77, 880.00, 783.99, 659.25,
+      698.46, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25, 0
+    ];
+    const BGM_BASS = [
+      130.81, 0, 130.81, 0, 130.81, 0, 146.83, 0,
+      146.83, 0, 146.83, 0, 146.83, 0, 164.81, 0,
+      174.61, 0, 174.61, 0, 196.00, 0, 196.00, 0,
+      196.00, 0, 146.83, 0, 130.81, 0, 130.81, 0
+    ];
+
+    function startBGM() {
+      stopBGM();
+      bgmStep = 0;
+      bgmInterval = setInterval(() => {
+        if (state !== 'playing' || isMuted || !audioCtx) return;
+        const m = BGM_MELODY[bgmStep % BGM_MELODY.length];
+        const b = BGM_BASS[bgmStep % BGM_BASS.length];
+        const detune = sleep > 65 ? (Math.sin(bgmStep * 1.3) * 18) : 0;
+
+        if (m > 0) {
+          playTone(m + detune, 'square', 0.13, 0.032);
+        }
+        if (b > 0) {
+          playTone(b, 'triangle', 0.18, 0.06);
+        }
+        // ハイハット風ノイズ（裏拍）
+        if (bgmStep % 2 === 1) {
+          playNoise(0.03, 0.015, 5000);
+        }
+        bgmStep++;
+      }, 145);
+    }
+
+    function stopBGM() {
+      if (bgmInterval) {
+        clearInterval(bgmInterval);
+        bgmInterval = null;
+      }
+    }
+
+    const muteBtn = document.getElementById('mute-btn');
+    muteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    // =====================================================
+    // ゲーム本体
+    // =====================================================
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const hud = document.getElementById('hud');
@@ -602,7 +765,7 @@
       apCtx.fillRect(gx, gy, 2, 2);
     }
 
-    let state = 'title'; // title | playing | sleep_crash | wasted | result
+    let state = 'title';
     let width = 0, height = 0;
     let speed = 3.0;
     let distance = 0;
@@ -619,7 +782,6 @@
     let stats = {};
     let animId = null;
 
-    // 居眠りクラッシュ演出用
     let crashTimer = 0;
     let crashedLeft = false;
 
@@ -637,7 +799,11 @@
 
     function selectLane(laneIndex) {
       if (state !== 'playing') return;
-      targetLane = Math.max(0, Math.min(2, laneIndex));
+      const next = Math.max(0, Math.min(2, laneIndex));
+      if (next !== targetLane) {
+        sfxLaneChange();
+      }
+      targetLane = next;
       laneBtns.forEach((btn, idx) => {
         btn.classList.toggle('active', idx === targetLane);
       });
@@ -646,18 +812,21 @@
     laneBtns.forEach((btn, idx) => {
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        initAudio();
         selectLane(idx);
       });
     });
 
     window.addEventListener('keydown', (e) => {
       if (state !== 'playing') return;
+      initAudio();
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') selectLane(0);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 's' || e.key === 'S' || e.key === 'w' || e.key === 'W') selectLane(1);
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') selectLane(2);
     });
 
     function startGame() {
+      initAudio();
       resize();
       state = 'playing';
       speed = 3.0;
@@ -683,6 +852,7 @@
       sleepVignette.style.opacity = 0;
 
       updateHUD();
+      startBGM();
       if (animId) cancelAnimationFrame(animId);
       loop();
     }
@@ -693,6 +863,7 @@
 
     function endGame(reason) {
       state = 'result';
+      stopBGM();
       hud.classList.add('hidden');
       sleepVignette.style.opacity = 0;
       document.getElementById('result-reason').textContent = reason;
@@ -1400,10 +1571,11 @@
 
         if (invulnTimer > 0) invulnTimer--;
 
-        // 眠気100%で「居眠り左突っ込み演出」へ移行
         if (sleep >= 100) {
           sleep = 100;
           state = 'sleep_crash';
+          stopBGM();
+          sfxSkid();
           crashTimer = 0;
           crashedLeft = false;
           hud.classList.add('hidden');
@@ -1421,7 +1593,6 @@
         const pxNow = roadLeft + roadWidth * playerX;
         const pyNow = height - 86;
 
-        // 左のガードレールへそのまま突っ込む
         if (!crashedLeft) {
           playerX -= 0.024;
           tiltAngle = -0.45;
@@ -1433,13 +1604,13 @@
             crashedLeft = true;
             speed = 0;
             shakeTimer = 22;
+            sfxCrash(true);
             spawnCrashParticles(pxNow - 12, pyNow - 30, 32);
             flashEl.style.opacity = 1;
             setTimeout(() => { flashEl.style.opacity = 0; }, 160);
             crashTimer = 0;
           }
         } else {
-          // 激突して停車：車から黒煙がもくもく上がる
           if (Math.random() < 0.75) {
             spawnSmokeParticle(pxNow - 6, pyNow - 40, true);
           }
@@ -1447,9 +1618,9 @@
             spawnSmokeParticle(pxNow + 8, pyNow - 36, false);
           }
 
-          // 約1.6秒後にグラセフ風「ISHIDA IS DEAD」を表示
           if (state === 'sleep_crash' && crashTimer > 95) {
             state = 'wasted';
+            sfxWasted();
             canvas.classList.add('wasted-filter');
             wastedScreen.classList.remove('hidden');
             sleepVignette.style.opacity = 0;
@@ -1490,12 +1661,14 @@
             if (ent.type === 'coffee') {
               stats.coffee++;
               sleep = Math.max(0, sleep - 40);
+              sfxCoffee();
               entities.splice(i, 1);
             } else if (invulnTimer <= 0) {
               stats[ent.type]++;
               hits++;
               invulnTimer = 85;
               shakeTimer = 14;
+              sfxCrash(hits >= 3);
               spawnCrashParticles(px, py - 24, 22);
               flashEl.style.opacity = 1;
               setTimeout(() => { flashEl.style.opacity = 0; }, 120);
