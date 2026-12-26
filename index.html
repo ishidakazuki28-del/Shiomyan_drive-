@@ -15,7 +15,7 @@
 
   <!-- LINEやX(Twitter)でURLを貼ったときのプレビュー設定 -->
   <meta property="og:title" content="しおみゃんドライブ！〜国道2号線エンドレス・サバイバル〜">
-  <meta property="og:description" content="コーヒーで眠気を覚ましながら、水色のラフェスタで周南の国道2号線を走り抜けろ！">
+  <meta property="og:description" content="コーヒーで眠気を覚ましながら、水色のラフェスタで周南から広島本通りを目指せ！">
   <meta property="og:image" content="https://ishidakazuki28-del.github.io/Shiomyan_drive-/1798263878925.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -66,56 +66,128 @@
       transition: filter 1.2s ease;
     }
 
-    /* グラセフ風のモノクロ化フィルター */
     canvas.wasted-filter {
       filter: grayscale(100%) contrast(1.18) brightness(0.75);
     }
 
+    /* HUD */
     #hud {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      padding: 10px 14px 16px;
+      padding: 10px 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 6px;
       pointer-events: none;
       z-index: 10;
-      background: linear-gradient(to bottom, rgba(2,6,23,0.9), rgba(2,6,23,0));
+      background: linear-gradient(to bottom, rgba(2,6,23,0.92) 70%, rgba(2,6,23,0));
     }
 
-    .hud-row {
+    .hud-area-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
-      font-weight: bold;
-      text-shadow: 0 2px 4px #000;
+      gap: 8px;
+    }
+
+    #area-label {
+      font-size: 19px;
+      font-weight: 900;
+      color: #fef08a;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 10px rgba(250,204,21,0.35);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-right-icons {
+      display: flex;
+      align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .speed-badge {
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid #38bdf8;
       color: #7dd3fc;
-      padding: 1px 7px;
+      padding: 2px 7px;
       border-radius: 99px;
       font-size: 11px;
       font-family: "Courier New", monospace;
+      font-weight: bold;
+    }
+
+    .hp-icons {
+      font-size: 14px;
+      letter-spacing: 1px;
     }
 
     #mute-btn {
       pointer-events: auto;
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid #94a3b8;
       color: #fff;
       border-radius: 99px;
-      padding: 2px 8px;
+      padding: 2px 7px;
       font-size: 12px;
       cursor: pointer;
     }
 
+    /* 周南〜広島本通り 進捗ゲージ */
+    .route-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .route-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: bold;
+      color: #e2e8f0;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    #dist-remain-label {
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .route-bar {
+      position: relative;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(255,255,255,0.75);
+      border-radius: 99px;
+      overflow: visible;
+    }
+
+    #route-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+      transition: width 0.1s linear;
+    }
+
+    #route-car {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      line-height: 1;
+      filter: drop-shadow(0 1px 2px #000);
+      transition: left 0.1s linear;
+    }
+
+    /* 眠気ゲージ */
     .meter-wrap {
       display: flex;
       align-items: center;
@@ -127,7 +199,7 @@
 
     .meter-bar {
       flex: 1;
-      height: 12px;
+      height: 11px;
       background: rgba(0,0,0,0.7);
       border: 1.5px solid rgba(255,255,255,0.85);
       border-radius: 6px;
@@ -140,11 +212,6 @@
       height: 100%;
       background: linear-gradient(90deg, #38bdf8, #facc15, #ef4444);
       transition: width 0.1s linear;
-    }
-
-    .hp-icons {
-      font-size: 15px;
-      letter-spacing: 2px;
     }
 
     #sleep-vignette {
@@ -309,12 +376,48 @@
       text-align: center;
     }
 
+    /* リザルト画面 */
     #result-screen {
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       justify-content: center;
       align-items: center;
-      padding: 16px;
+      padding: 14px;
       overflow-y: auto;
+      gap: 10px;
+    }
+
+    /* 広島本通りまでの残り距離スコアカード */
+    .distance-score-card {
+      width: 100%;
+      max-width: 350px;
+      background: linear-gradient(135deg, #0284c7, #1e3a8a);
+      border: 2px solid #7dd3fc;
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+
+    .score-label {
+      font-size: 12px;
+      font-weight: bold;
+      color: #e0f2fe;
+      margin-bottom: 2px;
+    }
+
+    #result-remain-km {
+      font-size: 32px;
+      font-weight: 900;
+      color: #fef08a;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      line-height: 1.15;
+    }
+
+    #result-reached-area {
+      font-size: 13px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-top: 4px;
     }
 
     .receipt {
@@ -322,7 +425,7 @@
       max-width: 350px;
       background: #fffdf7;
       color: #1e293b;
-      padding: 18px 16px 24px;
+      padding: 14px 16px 20px;
       border-radius: 6px 6px 0 0;
       box-shadow: 0 10px 25px rgba(0,0,0,0.6);
       position: relative;
@@ -342,27 +445,27 @@
 
     .receipt h2 {
       text-align: center;
-      font-size: 18px;
+      font-size: 16px;
       color: #dc2626;
       border-bottom: 2px dashed #94a3b8;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .result-reason {
       text-align: center;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
       color: #475569;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .receipt-list {
-      font-size: 13px;
-      line-height: 1.7;
+      font-size: 12px;
+      line-height: 1.65;
       border-bottom: 2px dashed #94a3b8;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .receipt-item {
@@ -373,7 +476,7 @@
     .receipt-total {
       display: flex;
       justify-content: space-between;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       color: #b91c1c;
       margin-bottom: 8px;
@@ -383,16 +486,15 @@
       background: #e0f2fe;
       border: 1.5px solid #0284c7;
       color: #0369a1;
-      padding: 8px;
+      padding: 6px;
       border-radius: 6px;
       text-align: center;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: bold;
-      margin-bottom: 12px;
     }
 
     #retry-btn {
-      margin-top: 22px;
+      margin-top: 12px;
     }
 
     /* グラセフ風「ISHIDA IS DEAD」画面 */
@@ -410,8 +512,8 @@
 
     .wasted-band {
       width: 100%;
-      background: linear-gradient(90deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.78) 20%, rgba(0,0,0,0.78) 80%, rgba(0,0,0,0.05) 100%);
-      padding: 26px 10px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.82) 20%, rgba(0,0,0,0.82) 80%, rgba(0,0,0,0.05) 100%);
+      padding: 24px 10px;
       text-align: center;
       border-top: 1px solid rgba(255,255,255,0.12);
       border-bottom: 1px solid rgba(255,255,255,0.12);
@@ -436,6 +538,14 @@
       animation: wastedZoom 0.9s ease-out forwards;
     }
 
+    .wasted-remain {
+      font-size: 16px;
+      font-weight: 900;
+      color: #fef08a;
+      margin-top: 10px;
+      text-shadow: 0 2px 6px #000;
+    }
+
     @keyframes wastedFadeIn {
       from { opacity: 0; }
       to { opacity: 1; }
@@ -447,7 +557,7 @@
     }
 
     #wasted-retry-btn {
-      margin-top: 32px;
+      margin-top: 28px;
       opacity: 0;
       animation: wastedFadeIn 0.6s ease-out 0.8s forwards;
       max-width: 320px;
@@ -470,13 +580,30 @@
       <canvas id="gameCanvas"></canvas>
 
       <div id="hud" class="hidden">
-        <div class="hud-row">
-          <span id="area-label">📍 櫛ヶ浜</span>
-          <span id="speed-label" class="speed-badge">32 km/h</span>
-          <span id="dist-label">0.0 km</span>
-          <span id="hp-label" class="hp-icons">🚗🚗🚗</span>
-          <button id="mute-btn" type="button">🔊</button>
+        <!-- 地名を大きく表示 -->
+        <div class="hud-area-row">
+          <div id="area-label">📍 周南・櫛ヶ浜</div>
+          <div class="hud-right-icons">
+            <span id="speed-label" class="speed-badge">32 km/h</span>
+            <span id="hp-label" class="hp-icons">🚗🚗🚗</span>
+            <button id="mute-btn" type="button">🔊</button>
+          </div>
         </div>
+
+        <!-- 周南〜広島本通り 進捗ゲージ -->
+        <div class="route-wrap">
+          <div class="route-labels">
+            <span>周南</span>
+            <span id="dist-remain-label">広島本通りまで 残り 100.0 km</span>
+            <span>広島本通り</span>
+          </div>
+          <div class="route-bar">
+            <div id="route-fill"></div>
+            <div id="route-car">🚙</div>
+          </div>
+        </div>
+
+        <!-- 眠気ゲージ -->
         <div class="meter-wrap">
           <span>💤 眠気</span>
           <div class="meter-bar">
@@ -493,6 +620,7 @@
       <div id="wasted-screen" class="hidden">
         <div class="wasted-band">
           <div class="wasted-text">ISHIDA IS DEAD</div>
+          <div id="wasted-remain-label" class="wasted-remain">広島本通りまで 残り 100.0 km</div>
         </div>
         <button id="wasted-retry-btn" class="btn-paypay" type="button">
           もう一度PayPayの1日自動車保険に入る
@@ -519,7 +647,7 @@
     <!-- タイトル画面 -->
     <div id="title-screen" class="overlay">
       <div class="title-header">
-        <span class="title-badge">周南市 国道2号線</span>
+        <span class="title-badge">周南市 → 広島本通り（100km）</span>
         <h1>しおみゃんドライブ！</h1>
         <div class="title-sub">〜エンドレス・サバイバル〜</div>
       </div>
@@ -538,8 +666,14 @@
       </div>
     </div>
 
-    <!-- リザルト画面（3回衝突時のみ） -->
+    <!-- リザルト画面（残り距離スコア＋損害賠償請求書） -->
     <div id="result-screen" class="overlay hidden">
+      <div class="distance-score-card">
+        <div class="score-label">広島本通りまで</div>
+        <div id="result-remain-km">残り 100.0 km</div>
+        <div id="result-reached-area">📍 到達地点：周南・櫛ヶ浜</div>
+      </div>
+
       <div class="receipt">
         <h2>損害賠償ご請求書</h2>
         <div id="result-reason" class="result-reason">3回衝突して走行不能になりました</div>
@@ -552,6 +686,7 @@
           ✅ 損害保険ジャパンよりお支払いしました
         </div>
       </div>
+
       <button id="retry-btn" class="btn-paypay" type="button">
         もう一度PayPayの1日自動車保険に入る
       </button>
@@ -623,12 +758,10 @@
       noise.start(now);
     }
 
-    // 効果音：車線変更
     function sfxLaneChange() {
       playTone(320, 'sine', 0.08, 0.06, 480);
     }
 
-    // 効果音：コーヒー取得（キラキラ音）
     function sfxCoffee() {
       if (isMuted || !audioCtx) return;
       const notes = [523.25, 659.25, 783.99, 1046.5];
@@ -637,25 +770,21 @@
       });
     }
 
-    // 効果音：障害物衝突
     function sfxCrash(isBig = false) {
       playNoise(isBig ? 0.55 : 0.28, isBig ? 0.28 : 0.18, isBig ? 600 : 1000);
       playTone(isBig ? 140 : 180, 'sawtooth', isBig ? 0.45 : 0.2, isBig ? 0.18 : 0.12, 42);
     }
 
-    // 効果音：タイヤのスキール音（左に突っ込むとき）
     function sfxSkid() {
       playTone(1200, 'sawtooth', 0.65, 0.04, 880);
       playNoise(0.55, 0.07, 2600);
     }
 
-    // 効果音：グラセフ風「WASTED / ISHIDA IS DEAD」低音ドン！
     function sfxWasted() {
       playTone(98, 'sawtooth', 1.6, 0.16, 48);
       playTone(65.4, 'triangle', 1.8, 0.22, 38);
     }
 
-    // キラキラアイドル風・簡易チップチューンBGM
     const BGM_MELODY = [
       523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 0,
       587.33, 698.46, 880.00, 1174.66, 880.00, 698.46, 659.25, 0,
@@ -678,16 +807,9 @@
         const b = BGM_BASS[bgmStep % BGM_BASS.length];
         const detune = sleep > 65 ? (Math.sin(bgmStep * 1.3) * 18) : 0;
 
-        if (m > 0) {
-          playTone(m + detune, 'square', 0.13, 0.032);
-        }
-        if (b > 0) {
-          playTone(b, 'triangle', 0.18, 0.06);
-        }
-        // ハイハット風ノイズ（裏拍）
-        if (bgmStep % 2 === 1) {
-          playNoise(0.03, 0.015, 5000);
-        }
+        if (m > 0) playTone(m + detune, 'square', 0.13, 0.032);
+        if (b > 0) playTone(b, 'triangle', 0.18, 0.06);
+        if (bgmStep % 2 === 1) playNoise(0.03, 0.015, 5000);
         bgmStep++;
       }, 145);
     }
@@ -709,6 +831,31 @@
     // =====================================================
     // ゲーム本体
     // =====================================================
+    const GOAL_DISTANCE = 100.0; // 周南〜広島本通り 100km
+
+    const AREAS = [
+      { km: 0,  name: '📍 周南・櫛ヶ浜' },
+      { km: 6,  name: '📍 徳山駅前' },
+      { km: 14, name: '📍 周南コンビナート前' },
+      { km: 22, name: '📍 新南陽' },
+      { km: 32, name: '📍 下松' },
+      { km: 42, name: '📍 光' },
+      { km: 55, name: '📍 岩国' },
+      { km: 68, name: '📍 大竹' },
+      { km: 78, name: '📍 廿日市・宮島口' },
+      { km: 88, name: '📍 西広島' },
+      { km: 96, name: '📍 紙屋町' },
+      { km: 100, name: '🎉 広島本通り' }
+    ];
+
+    function getAreaName(km) {
+      let current = AREAS[0].name;
+      for (let i = 0; i < AREAS.length; i++) {
+        if (km >= AREAS[i].km) current = AREAS[i].name;
+      }
+      return current;
+    }
+
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const hud = document.getElementById('hud');
@@ -719,9 +866,11 @@
     const sleepPct = document.getElementById('sleep-pct');
     const sleepVignette = document.getElementById('sleep-vignette');
     const hpLabel = document.getElementById('hp-label');
-    const distLabel = document.getElementById('dist-label');
     const speedLabel = document.getElementById('speed-label');
     const areaLabel = document.getElementById('area-label');
+    const distRemainLabel = document.getElementById('dist-remain-label');
+    const routeFill = document.getElementById('route-fill');
+    const routeCar = document.getElementById('route-car');
     const flashEl = document.getElementById('flash');
 
     const laneBtns = [
@@ -740,16 +889,6 @@
       kei: { name: '🚙 軽自動車', price: 3500000 },
       truck: { name: '🚚 トラック(周南急便)', price: 12000000 }
     };
-
-    const AREAS = [
-      '📍 櫛ヶ浜',
-      '📍 徳山駅前',
-      '📍 周南コンビナート前',
-      '📍 新南陽',
-      '📍 夜市',
-      '📍 戸田',
-      '📍 湯野温泉入口'
-    ];
 
     const asphaltPatternCanvas = document.createElement('canvas');
     asphaltPatternCanvas.width = 64;
@@ -800,9 +939,7 @@
     function selectLane(laneIndex) {
       if (state !== 'playing') return;
       const next = Math.max(0, Math.min(2, laneIndex));
-      if (next !== targetLane) {
-        sfxLaneChange();
-      }
+      if (next !== targetLane) sfxLaneChange();
       targetLane = next;
       laneBtns.forEach((btn, idx) => {
         btn.classList.toggle('active', idx === targetLane);
@@ -866,6 +1003,10 @@
       stopBGM();
       hud.classList.add('hidden');
       sleepVignette.style.opacity = 0;
+
+      const remainKm = Math.max(0, GOAL_DISTANCE - distance);
+      document.getElementById('result-remain-km').textContent = `残り ${remainKm.toFixed(1)} km`;
+      document.getElementById('result-reached-area').textContent = `到達地点：${getAreaName(distance)}`;
       document.getElementById('result-reason').textContent = reason;
 
       const listEl = document.getElementById('receipt-list');
@@ -888,14 +1029,19 @@
     }
 
     function updateHUD() {
+      const remainKm = Math.max(0, GOAL_DISTANCE - distance);
+      const pct = Math.min(100, (distance / GOAL_DISTANCE) * 100);
+
+      areaLabel.textContent = getAreaName(distance);
+      distRemainLabel.textContent = `広島本通りまで 残り ${remainKm.toFixed(1)} km`;
+      routeFill.style.width = `${pct}%`;
+      routeCar.style.left = `${pct}%`;
+
       sleepFill.style.width = `${Math.min(100, sleep)}%`;
       sleepPct.textContent = `${Math.floor(sleep)}%`;
-      const remain = Math.max(0, 3 - hits);
-      hpLabel.textContent = '🚗'.repeat(remain) + '💥'.repeat(hits);
-      distLabel.textContent = `${distance.toFixed(1)} km`;
+      const remainHp = Math.max(0, 3 - hits);
+      hpLabel.textContent = '🚗'.repeat(remainHp) + '💥'.repeat(hits);
       speedLabel.textContent = `${Math.round(speed * 10.5)} km/h`;
-      const areaIdx = Math.min(AREAS.length - 1, Math.floor(distance / 2.5));
-      areaLabel.textContent = AREAS[areaIdx];
 
       if (sleep > 65 && state === 'playing') {
         sleepVignette.style.opacity = Math.min(0.95, (sleep - 65) / 35);
@@ -909,8 +1055,7 @@
         const angle = Math.random() * Math.PI * 2;
         const spd = 1.5 + Math.random() * 5.0;
         particles.push({
-          x,
-          y,
+          x, y,
           vx: Math.cos(angle) * spd,
           vy: Math.sin(angle) * spd,
           life: 24 + Math.random() * 22,
@@ -941,21 +1086,12 @@
       let type = 'cone';
       let relSpeed = 0;
 
-      if (r < 0.30) {
-        type = 'coffee';
-      } else if (r < 0.52) {
-        type = 'cone';
-      } else if (r < 0.68) {
-        type = 'reflector';
-      } else if (r < 0.80) {
-        type = 'bollard';
-      } else if (r < 0.92) {
-        type = 'kei';
-        relSpeed = -1.1;
-      } else {
-        type = 'truck';
-        relSpeed = -1.5;
-      }
+      if (r < 0.30) type = 'coffee';
+      else if (r < 0.52) type = 'cone';
+      else if (r < 0.68) type = 'reflector';
+      else if (r < 0.80) type = 'bollard';
+      else if (r < 0.92) { type = 'kei'; relSpeed = -1.1; }
+      else { type = 'truck'; relSpeed = -1.5; }
 
       entities.push({
         type,
@@ -1558,7 +1694,7 @@
       const roadWidth = width * 0.8;
 
       if (state === 'playing') {
-        speed = Math.min(10.5, 3.0 + distance * 0.22);
+        speed = Math.min(10.5, 3.0 + distance * 0.12);
 
         const desiredX = LANES[targetLane];
         const diffX = desiredX - playerX;
@@ -1566,7 +1702,7 @@
         tiltAngle = Math.max(-0.18, Math.min(0.18, diffX * 1.4));
 
         roadOffset += speed * 2.0;
-        distance += speed * 0.0022;
+        distance += speed * 0.0045;
         sleep += 0.088 + (speed * 0.0042);
 
         if (invulnTimer > 0) invulnTimer--;
@@ -1585,7 +1721,7 @@
         spawnTimer -= speed;
         if (spawnTimer <= 0) {
           spawnEntity();
-          const baseGap = Math.max(200, 440 - distance * 5);
+          const baseGap = Math.max(200, 440 - distance * 2.5);
           spawnTimer = baseGap + Math.random() * 160;
         }
       } else if (state === 'sleep_crash' || state === 'wasted') {
@@ -1611,16 +1747,14 @@
             crashTimer = 0;
           }
         } else {
-          if (Math.random() < 0.75) {
-            spawnSmokeParticle(pxNow - 6, pyNow - 40, true);
-          }
-          if (Math.random() < 0.35) {
-            spawnSmokeParticle(pxNow + 8, pyNow - 36, false);
-          }
+          if (Math.random() < 0.75) spawnSmokeParticle(pxNow - 6, pyNow - 40, true);
+          if (Math.random() < 0.35) spawnSmokeParticle(pxNow + 8, pyNow - 36, false);
 
           if (state === 'sleep_crash' && crashTimer > 95) {
             state = 'wasted';
             sfxWasted();
+            const remainKm = Math.max(0, GOAL_DISTANCE - distance);
+            document.getElementById('wasted-remain-label').textContent = `広島本通りまで 残り ${remainKm.toFixed(1)} km`;
             canvas.classList.add('wasted-filter');
             wastedScreen.classList.remove('hidden');
             sleepVignette.style.opacity = 0;
